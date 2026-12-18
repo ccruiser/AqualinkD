@@ -88,6 +88,7 @@ int _cmdln_loglevel = -1;
 bool _cmdln_debugRS485 = false;
 bool _cmdln_lograwRS485 = false;
 bool _cmdln_nostartupcheck = false;
+bool _cmdln_allownonroot = false;
 
 #ifdef AQ_TM_DEBUG
   //struct timespec _rs_packet_readitme;
@@ -458,6 +459,7 @@ void printHelp()
   printf("\t-vv        (Serial Debug logging)\n");
   printf("\t-rsd       (RS485 debug)\n");
   printf("\t-rsrd      (RS485 raw debug)\n");
+  printf("\t-nr        (Allow running as non-root user)\n");
 }
 
 int main(int argc, char *argv[])
@@ -499,13 +501,6 @@ int main(int argc, char *argv[])
   setlogmask(LOG_UPTO(LOG_NOTICE));
 #endif
 
-  if (getuid() != 0)
-  {
-    //LOG(AQUA_LOG,LOG_ERR, "%s Can only be run as root\n", argv[0]);
-    fprintf(stderr, "ERROR %s Can only be run as root\n", argv[0]);
-    return EXIT_FAILURE;
-  }
-
   // Initialize the daemon's parameters.
   init_config();
   cfgFile = defaultCfg;
@@ -545,6 +540,17 @@ int main(int argc, char *argv[])
     {
       _cmdln_nostartupcheck = true;
     }
+    else if (strcmp(argv[i], "-nr") == 0)
+    {
+      _cmdln_allownonroot = true;
+    }
+  }
+
+  if (getuid() != 0 && !_cmdln_allownonroot)
+  {
+    //LOG(AQUA_LOG,LOG_ERR, "%s Can only be run as root\n", argv[0]);
+    fprintf(stderr, "ERROR %s Can only be run as root (use -nr to override)\n", argv[0]);
+    return EXIT_FAILURE;
   }
 
   // Set this here, so it doesn;t get reset if the manager restarts the AqualinkD process.
